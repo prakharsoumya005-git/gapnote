@@ -13,7 +13,7 @@ const waiting = (n) => n.people.filter((p) => p.questions.some((q) => !q.answer)
 
 function shell(...kids) {
   app.replaceChildren(h("header", { className: "top" }, h("a", { href: "#/", className: "logo" }, h("img", { src: "/icon.svg", alt: "" }), "Gapnote"),
-    h("nav", {}, h("a", { href: "#/connect" }, "Connect Claude"), h("button", { className: "link", onclick: attempt(async () => { await call("POST", "logout", {}); me = null; go("/"); route(); }) }, "Log out"))),
+    h("nav", {}, h("a", { href: "#/" }, "My notes"), h("a", { href: "#/connect" }, "Connect Claude"), h("button", { className: "link", onclick: attempt(async () => { await call("POST", "logout", {}); me = null; go("/"); route(); }) }, "Log out"))),
     h("main", {}, kids));
 }
 
@@ -55,7 +55,8 @@ function connect() {
     h("ol", { className: "steps" },
       h("li", {}, "Copy your private connection link.", h("div", { className: "copybox" }, h("code", {}, me.mcp), h("button", { className: "btn", onclick: () => copy(me.mcp, "Link copied") }, "Copy link"))),
       h("li", {}, "In Claude, open Customize, then Connectors. Press Add, choose Add custom connector, name it Gapnote and paste the link."),
-      h("li", {}, "In a new chat, send Claude your notes.", h("div", { className: "copybox" }, h("p", {}, EXAMPLE), h("button", { className: "btn quiet", onclick: () => copy(EXAMPLE, "Example copied") }, "Copy example")))),
+      h("li", {}, "In a new chat, send Claude your notes.", h("div", { className: "copybox" }, h("p", {}, EXAMPLE), h("button", { className: "btn quiet", onclick: () => copy(EXAMPLE, "Example copied") }, "Copy example"))),
+      h("li", {}, "See the note Claude made. It appears a few seconds after Claude saves it.", h("div", { className: "row step-go" }, h("a", { className: "btn big", href: "#/" }, "Open my notes")))),
     h("p", { className: "small" }, "Anyone with this link can read and change your notes. If it gets out, make a new one and connect again."),
     h("button", { className: "link", onclick: attempt(async () => { if (confirm("Make a new link? The old one stops working in Claude.")) { me = await call("POST", "reset-link", {}); connect(); toast("New link ready"); } }) }, "Make a new link")));
 }

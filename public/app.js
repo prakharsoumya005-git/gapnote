@@ -88,12 +88,23 @@ function paper(n, fresh) {
 function noteView(fresh = new Set()) {
   const n = note, save = (method, path, body) => attempt(async () => { note = await call(method, `notes/${n.id}${path}`, body); noteView(); })();
   const box = h("textarea", { className: "editor", value: n.body, "aria-label": "Note text" });
+  // One place for every link, with the people we are still waiting for first.
+  const sendBox = () => n.people.length > 0 && h("section", { className: "card send" },
+    h("h2", {}, waiting(n).length ? "Send each person their link" : "Everyone has answered"),
+    h("p", { className: "small" }, waiting(n).length ? "They tap it and answer on their phone. No app and no login. Their answers appear in the note below." : "They can open the same link again to change an answer."),
+    h("ul", {}, [...n.people].sort((a, b) => a.questions.every((q) => q.answer) - b.questions.every((q) => q.answer)).map((p) => {
+      const left = p.questions.filter((q) => !q.answer).length;
+      return h("li", {}, h("div", { className: "send-who" }, h("strong", {}, p.name), h("span", { className: `status ${left ? "" : "in"}` }, left ? `${left} ${left === 1 ? "answer" : "answers"} missing` : "All answered")),
+        h("div", { className: "row send-btns" }, left > 0 && h("a", { className: "btn wa", href: wa(p), target: "_blank", rel: "noopener", "aria-label": `Send ${p.name} the link on WhatsApp` }, "WhatsApp"),
+          h("button", { className: `btn ${left ? "" : "quiet"}`, "aria-label": `Copy ${p.name}'s link`, onclick: () => copy(p.link, `${p.name}'s link copied. Paste it in any chat.`) }, "Copy link"),
+          h("a", { className: "btn quiet", href: p.link, target: "_blank", rel: "noopener", "aria-label": `Open ${p.name}'s page` }, "Open")));
+    })));
   const wa = (p) => `https://wa.me/${p.phone}?text=${encodeURIComponent(`Hi ${p.name}, ${p.questions.filter((q) => !q.answer).length === 1 ? "one quick question" : "a few quick questions"} about ${n.title}. Please answer here, no login needed: ${p.link}`)}`;
   shell(h("a", { href: "#/", className: "back" }, "All notes"),
     h("div", { className: "head note-head" }, h("div", {},
       h("input", { className: "title", value: n.title, "aria-label": "Title", maxLength: 120, onchange: (e) => save("PATCH", "", { title: e.target.value }) }),
       h("p", { className: "meta" }, h("input", { type: "date", value: n.date, "aria-label": "Date", onchange: (e) => save("PATCH", "", { date: e.target.value }) }), n.made_by === "claude" && h("span", { className: "tag" }, "Created from Claude"))),
-      h("div", { className: "score" }, h("strong", {}, `${n.percent}%`), h("span", {}, count(n)))), bar(n),
+      h("div", { className: "score" }, h("strong", {}, `${n.percent}%`), h("span", {}, count(n)))), bar(n), sendBox(),
     h("div", { className: "cols" },
       h("section", { className: "sheet" }, h("div", { className: "sheet-top" }, h("h2", {}, "Note"),
           editing ? h("div", { className: "row" }, h("button", { className: "btn quiet", onclick: () => { editing = false; noteView(); } }, "Cancel"), h("button", { className: "btn", onclick: () => { editing = false; save("PATCH", "", { body: box.value }); } }, "Save note"))
@@ -108,8 +119,7 @@ function noteView(fresh = new Set()) {
               h("button", { className: "link", onclick: () => { const v = prompt(q.question, q.answer ?? ""); if (v !== null) save("PUT", `/answers/${q.key}`, { value: v }); } }, q.answer ? "Change answer" : "Type answer"),
               h("button", { className: "link", onclick: () => { const v = prompt("Change the question", q.question); if (v?.trim()) save("PATCH", `/questions/${q.key}`, { question: v }); } }, "Edit question"),
               h("button", { className: "link", onclick: () => confirm("Remove this question?") && save("DELETE", `/questions/${q.key}`) }, "Remove"))))),
-          h("div", { className: "row" }, left > 0 && h("a", { className: "btn wa", href: wa(p), target: "_blank", rel: "noopener" }, "Send on WhatsApp"),
-            h("button", { className: "btn quiet", onclick: () => copy(p.link, `${p.name}'s link copied`) }, "Copy link"))); }),
+        ); }),
         h("details", { className: "card" }, h("summary", {}, "Ask someone else"), h("form", { onsubmit: (ev) => { ev.preventDefault(); save("POST", "/questions", Object.fromEntries(new FormData(ev.target))); } },
           h("label", {}, "Who knows this?", h("input", { name: "person", required: true, maxLength: 60, placeholder: "Photographer" })),
           h("label", {}, "Question", h("input", { name: "question", required: true, maxLength: 300, placeholder: "What time will you arrive?" })),

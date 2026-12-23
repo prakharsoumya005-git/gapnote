@@ -48,7 +48,15 @@ function finish() {
     h("h1", {}, left ? `${left} ${left === 1 ? "answer" : "answers"} still to go` : `Thank you, ${data.name}`),
     h("p", {}, left ? "You can close this page and open the same link again later." : `${data.business} has your answers. To change one, open this link again.`),
     h("dl", { className: "recap" }, data.questions.map((q) => [h("dt", {}, q.question), h("dd", {}, q.answer || "Not answered yet")])),
-    h("button", { className: "btn", onclick: () => { at = left ? data.questions.findIndex((q) => !q.answer) : 0; step(); } }, left ? "Answer now" : "Change an answer")));
+    h("div", { className: "pair" }, h("button", { className: left ? "btn quiet" : "btn", onclick: close }, left ? "Close" : "Done"),
+    h("button", { className: left ? "btn" : "btn quiet", onclick: () => { at = left ? data.questions.findIndex((q) => !q.answer) : 0; step(); } }, left ? "Answer now" : "Change answer"))));
+}
+// Browsers only let a page close itself in some cases, so there is always a clear last screen too.
+function close() {
+  put(h("section", { className: "ask-card bye" }, h("div", { className: "tick", "aria-hidden": "true" }, "\u2713"), h("h1", {}, "You're all done"),
+    h("p", {}, "Your answers are saved. You can close this tab now."),
+    h("button", { className: "link", onclick: finish }, "See my answers again")));
+  window.close();
 }
 try {
   data = await call("GET", `a/${token}`);

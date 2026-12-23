@@ -37,6 +37,12 @@ function door(mode = "login") {
 
 const EXAMPLE = "Save this to Gapnote: Sharma wedding, 14 Feb 2027, Jaipur. About 400 guests but the bride's family hasn't confirmed. Caterer needs to send the per-plate price and say if Jain food is possible. Decorator hasn't shared the stage size. Hotel must confirm the number of rooms and check-in time. DJ needs to tell us his power requirement.";
 
+async function remove(n) {
+  if (!confirm(`Delete "${n.title}" and all its answers? The links you sent will stop working. This cannot be undone.`)) return false;
+  await call("DELETE", `notes/${n.id}`);
+  return true;
+}
+
 function home() {
   const first = !notes.length;
   shell(h("div", { className: "head" }, h("h1", {}, me.business), h("button", { className: "btn", onclick: attempt(async () => {
@@ -46,7 +52,8 @@ function home() {
         h("blockquote", {}, EXAMPLE), h("div", { className: "row" }, h("a", { className: "btn", href: "#/connect" }, "Connect Claude"), h("button", { className: "btn quiet", onclick: () => copy(EXAMPLE, "Example copied") }, "Copy example")))
       : h("ul", { className: "list" }, notes.map((n) => h("li", {}, h("a", { href: `#/note/${n.id}` },
           h("div", {}, h("h2", {}, n.title), h("p", {}, [niceDate(n.date), waiting(n).length ? `Waiting on ${waiting(n).join(", ")}` : n.total ? "Everything is in" : ""].filter(Boolean).join(" · "))),
-          h("div", { className: "prog" }, bar(n), h("span", {}, count(n))))))));
+          h("div", { className: "prog" }, bar(n), h("span", {}, count(n)))),
+          h("button", { className: "btn quiet del", "aria-label": `Delete ${n.title}`, onclick: attempt(async () => { if (await remove(n)) { notes = notes.filter((x) => x.id !== n.id); home(); toast("Note deleted"); } }) }, "Delete")))));
 }
 
 function connect() {
@@ -108,7 +115,7 @@ function noteView(fresh = new Set()) {
           h("label", {}, "Question", h("input", { name: "question", required: true, maxLength: 300, placeholder: "What time will you arrive?" })),
           h("label", {}, "Answer type", h("select", { name: "type" }, [["text", "Words"], ["yes_no", "Yes or no"], ["number", "Number"], ["date", "Date"]].map(([value, t]) => h("option", { value }, t)))),
           h("button", { className: "btn" }, "Add question"))),
-        h("button", { className: "link danger", onclick: attempt(async () => { if (confirm(`Delete "${n.title}" and all its answers? This cannot be undone.`)) { await call("DELETE", `notes/${n.id}`); go("/"); } }) }, "Delete this note"))));
+        h("button", { className: "link danger", onclick: attempt(async () => { if (await remove(n)) { go("/"); toast("Note deleted"); } }) }, "Delete this note"))));
   if (editing) box.focus();
 }
 
